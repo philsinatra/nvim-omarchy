@@ -43,3 +43,33 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   end,
 })
 apply_theme_overrides()
+
+-- When the last real buffer is closed, turn the leftover empty [No Name] buffer
+-- into the Snacks dashboard. The dashboard reuses that buffer (unlisted, bufhidden=wipe),
+-- so it leaves no tab behind and disappears once a file is opened.
+vim.api.nvim_create_autocmd("BufDelete", {
+  group = vim.api.nvim_create_augroup("dashboard_on_last_buffer", { clear = true }),
+  callback = function()
+    vim.schedule(function()
+      if vim.v.exiting ~= vim.NIL then
+        return
+      end
+      local listed = vim.tbl_filter(function(b)
+        return vim.api.nvim_buf_is_valid(b) and vim.bo[b].buflisted
+      end, vim.api.nvim_list_bufs())
+      if #listed ~= 1 then
+        return
+      end
+      local buf = listed[1]
+      local is_blank = vim.api.nvim_buf_get_name(buf) == ""
+        and vim.bo[buf].buftype == ""
+        and not vim.bo[buf].modified
+        and vim.api.nvim_buf_line_count(buf) == 1
+        and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+      local win = vim.fn.bufwinid(buf)
+      if is_blank and win ~= -1 then
+        Snacks.dashboard({ buf = buf, win = win })
+      end
+    end)
+  end,
+})
