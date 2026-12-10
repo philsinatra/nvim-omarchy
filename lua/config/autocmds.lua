@@ -73,3 +73,19 @@ vim.api.nvim_create_autocmd("BufDelete", {
     end)
   end,
 })
+
+-- A new .js file is detected as plain javascript (it's empty). Once JSX has been written
+-- and saved, re-run detection (see the js rule in config/lazy.lua) so it becomes javascriptreact.
+vim.api.nvim_create_autocmd("BufWritePost", {
+  group = vim.api.nvim_create_augroup("js_jsx_redetect", { clear = true }),
+  pattern = "*.js",
+  callback = function(ev)
+    if vim.bo[ev.buf].filetype ~= "javascript" then
+      return
+    end
+    local ft = vim.filetype.match({ buf = ev.buf, filename = ev.match })
+    if ft == "javascriptreact" then
+      vim.bo[ev.buf].filetype = ft
+    end
+  end,
+})

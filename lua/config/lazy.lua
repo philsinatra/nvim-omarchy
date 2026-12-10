@@ -18,6 +18,15 @@ vim.opt.rtp:prepend(lazypath)
 vim.filetype.add({
   extension = {
     svx = "svelte",
+    -- treat .js files containing JSX as javascriptreact (enables emmet, matches .jsx tooling)
+    js = function(_, bufnr)
+      for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, 200, false)) do
+        if line:find("from%s+['\"]react") or line:find("</%a") or line:find("/>") then
+          return "javascriptreact"
+        end
+      end
+      return "javascript"
+    end,
   },
 })
 
